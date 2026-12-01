@@ -1,0 +1,27 @@
+# Optional: if you put this folder in a GitHub repository, GitHub builds the .exe for you.
+# Go to Actions > "Build Windows exe" > Run workflow, then download the artifact.
+name: Build Windows exe
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyinstaller
+      - run: python -m PyInstaller --onefile --console --name SpaceOrganizer --distpath release space_organizer.py
+      - run: python -m PyInstaller --onedir --console --name SpaceOrganizer --distpath portable space_organizer.py
+      - shell: pwsh
+        run: |
+          Set-Content portable/SpaceOrganizer/portable.txt "Keeps reports and undo logs next to the app."
+          Copy-Item README.md portable/SpaceOrganizer/
+          Compress-Archive -Path portable/SpaceOrganizer/* -DestinationPath release/SpaceOrganizer-Portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceOrganizer-windows
+          path: release/
